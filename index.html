@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Andiamo! · Guia privado</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1a352f;background:#fafaf6;font:16px/1.5 system-ui,sans-serif}
+main{width:min(92%,510px);margin:clamp(36px,12vh,130px) auto;background:#fff;border:1px solid #dce1db;border-radius:26px;overflow:hidden}
+article{padding:30px clamp(20px,7vw,42px) 40px}svg{display:block;width:100%;background:#eef3ed}
+strong{font:bold italic 33px Georgia;letter-spacing:-1.6px}h1{font:normal 35px/1.1 Georgia;letter-spacing:-1.25px;margin:29px 0 12px}
+p{margin:0 0 20px;color:#526960}button,input{font:inherit;width:100%;padding:13px;border-radius:12px;border:1px solid #b7c7bc}button{background:#165846;color:white;border:0;cursor:pointer;margin-top:12px;font-weight:600}input{margin-top:7px}label{font-size:14px;font-weight:600}
+</style></head>
+<body><main>
+<svg viewBox="0 0 620 190" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+<defs><g id="tree"><path d="M0 0v-12" stroke="#194d38" stroke-width="3"/><path d="M0-86C-8-72-10-28-7-17Q-1-8 6-16C11-30 6-77 0-86" fill="#174c3e"/></g><g id="villa"><path fill="#fff1cd" d="M0 0v-30h55V0"/><path fill="#dfa764" d="M55 0v-30l10-8 9 10V0"/><path fill="#b64523" d="M-5-29l14-13h55L54-29zm57 0 12-13 13 14h-5l-8-8-7 7"/><path stroke="#304839" stroke-width="4" d="M10-20v6m12-6v6m12-6v6m11-6v6M10-8v6m12-6v6m12-6v6m11-6v6"/></g></defs>
+<circle cx="435" cy="77" r="60" fill="#ed7547"/><path fill="#b6cebd" d="M0 187L90 133 127 119 189 61 218 82 276 31 304 56 319 51 388 112 432 106 504 56 558 92 599 72 620 77V190Z"/>
+<path fill="#fcfcf4" d="M139 108l50-47 29 21 58-51 28 25 15-5 36 32-32-18-6 10-28-16 8 20-23-23-34 34 8-20-30 24-24-17-10 15-1-11zm320-18 45-34 36 24-31-10-13 12 3-10z"/>
+<path fill="#77a796" d="M58 186l108-62 32-3 72-40 22 17 22-4 63 31 56-23 23 5 80-31 45 21 39-12v105Z"/>
+<path fill="#a6cdd2" d="M120 144h500v46H120z"/><path fill="#fafaf6" d="M87 152h260l-173 3zm100 11 133-2-29 3zm128-14 102-1-11 3z"/>
+<path fill="#8ea85b" d="M254 190Q464 132 620 113v77Z"/><g transform="translate(440 142)"><use href="#villa"/></g><g transform="translate(489 146)scale(.78)"><use href="#villa"/></g><g transform="translate(391 155)scale(.65)"><use href="#villa"/></g>
+<path d="M316 190Q476 119 620 141v49" fill="#476e40"/><path d="M279 190q167-60 341-13v13" fill="#e1ae4f"/><path d="M354 190q120-23 266-45v45" fill="#245844"/><g transform="translate(555 153)scale(1.33)"><use href="#tree"/></g><g transform="translate(581 157)scale(1.08)"><use href="#tree"/></g><g transform="translate(606 156)scale(1.63)"><use href="#tree"/></g><g transform="translate(420 158)scale(.72)"><use href="#tree"/></g><g transform="translate(375 166)scale(.53)"><use href="#tree"/></g>
+<path d="M0 190Q148 139 242 166L383 190" fill="#82a25f"/><path d="M28 190Q176 162 310 190" fill="#336c53"/><path d="M140 47q7-1 11 6 4-6 12-4m-52 15q6-1 9 5 3-5 9-4" stroke="#1b5240" fill="none" stroke-width="2"/></svg>
+<article><strong>Andiamo!</strong>
+<h1 id="title">Guia privado</h1>
+<p role="status" id="status">Abra o link completo que recebeu ou cole o convite abaixo para acessar o roteiro.</p>
+<form id="gate"><label>Convite<input type="password" id="ticket" required placeholder="Cole o link completo" autocomplete="off"></label><button>Abrir guia</button></form></article></main>
+<script>
+(()=>{
+ const by=id=>document.getElementById(id), gate=by('gate'), msg=by('status'), title=by('title');
+ const decode=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),v=>v.charCodeAt(0));
+ async function openGuide(s){
+   const code=s.trim().split('#').pop();
+   if(!/^[a-zA-Z0-9_-]{43}$/.test(code)){msg.textContent='Convite incompleto. Cole o link inteiro, incluindo o trecho depois de #.';return}
+   gate.hidden=true;title.textContent='Abrindo o guia…';msg.textContent='Carregando fotos e roteiro.';
+   let html,step=0;
+   try{
+    const r=await fetch('./guia.txt',{cache:'no-cache'});
+    if(!r.ok)throw Error();
+    const data=decode((await r.text()).trim());
+    step=1;
+    const k=await crypto.subtle.importKey('raw',decode(code),'AES-GCM',false,['decrypt']);
+    const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},k,data.slice(12));
+    step=2;
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    html=await new Response(stream).text();
+   }catch{
+    title.textContent='Guia privado';msg.textContent=['Não foi possível carregar o guia. Confira a conexão e tente de novo.','Não foi possível abrir com esse convite. Verifique o link completo.','Abra o convite numa versão recente do Safari ou Chrome.'][step];
+    gate.hidden=false;return
+   }
+   history.replaceState(null,'',location.pathname+'#'+code);
+   document.open();document.write(html);document.close()
+ }
+ gate.onsubmit=e=>{e.preventDefault();openGuide(by('ticket').value)};
+ if(location.hash)openGuide(location.hash)
+})();
+</script></body></html>
